@@ -19,6 +19,6 @@ The check runs ESLint, compiles the TypeScript config fixture, runs the test sui
 
 ## Trying the local package
 
-Run `npm pack` here. In a separate fixture project, install the resulting tarball with `npm install --save-dev eslint /path/to/eslint-plugin-dayjs-0.1.0.tgz` and use the flat config from the README. Replace the filename for later versions.
+Run `npm pack` here. In a separate fixture project, install the resulting tarball with `npm install --save-dev eslint /path/to/eslint-plugin-dayjs-0.2.0.tgz` and use the flat config from the README. Replace the filename for later versions.
 
 Maintainers can follow the [release guide](RELEASING.md).
