@@ -1,0 +1,39 @@
+name: Publish to npm
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'nimaebra/eslint-plugin-dayjs' && !github.event.release.prerelease
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: verify
+    environment: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the tag and main branch history
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node scripts/check-release.js "$GITHUB_REF_NAME"
+      - name: Publish with npm trusted publishing
+        run: npm publish --ignore-scripts --access public --provenance

@@ -1,0 +1,31 @@
+"use strict";
+require("./helper")(
+  "valid-unit",
+  [
+    "d.get('week'); d.get('quarter'); d.get('weekday');",
+    "d.get('D'); d.set('date', 2); d.startOf('D');",
+    "d.add(1,'d'); d.add(1,'M'); d.add(1,'m'); d.add(1,'ms');",
+    "d.diff(b,'quarter'); d.isBefore(b,'isoWeek'); d.endOf('quarter');",
+    "d.subtract(1,'DAYS'); d.add(1); d.add(duration); d.get(unit);",
+    "d.isBetween(a,b,'[]'); d.isBetween(a,b,'minute','[)');",
+    "d.add(...args, 'bad'); d.toDate().get('bad'); dayjs.duration(1,'quarter');",
+    "d.set({day:3}); d.diff(a,'milliseconds'); d.startOf('weeks');",
+    "let x=dayjs(); x=db; x.add(1,'D');",
+    "function f(d){ d.add(3,'D'); }",
+  ],
+  [
+    ["d.add(1,'D');", "date"],
+    ["d.diff(other,'date');", "date"],
+    ["d.subtract(7,'isoWeek');", "invalid"],
+    ["d.get('isoWeek');", "invalid"],
+    ["d.get('dayOfYear');", "invalid"],
+    ["d.get('minutesx');", "invalid"],
+    ["d.set('week', 2);", "invalid"],
+    ["d.endOf('fortnight');", "invalid"],
+    ["d.startOf('day').isSame(b,'yearsX');", "invalid"],
+    ["d.isBetween(a,b,'bad');", "invalid"],
+    ["const unit='minutesx'; d['add'](1,unit);", "invalid"],
+    ["dayjs.utc().add(1,`min`);", "invalid"],
+    ["dayjs().add(1,'');", "invalid"],
+  ],
+);
