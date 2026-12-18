@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-dayjs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Catch Day.js unit, timestamp, comparison and immutable update mistakes in JavaScript and TypeScript.",
   "keywords": [
     "eslint",
