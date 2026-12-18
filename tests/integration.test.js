@@ -60,3 +60,41 @@ for (const id of Object.keys(plugin.rules)) {
     assert.deepEqual(lint(examples[1]), []);
   });
 }
+
+test("the 0.2 preset registers all 16 rules exactly once", () => {
+  const rules = Object.keys(plugin.rules);
+  assert.equal(rules.length, 16);
+  assert.deepEqual(
+    plugin.configs.recommended.rules,
+    Object.fromEntries(rules.map((id) => ["dayjs/" + id, "error"])),
+  );
+});
+test("parsing rules distinguish swapped positions and string flags", () => {
+  assert.deepEqual(
+    lint(
+      "import t from 'dayjs'; t(x,'YYYY',true,'es'); t(x,'YYYY','es','false');",
+    ),
+    ["dayjs/no-misplaced-strict-flag", "dayjs/no-string-strict-flag"],
+  );
+});
+test("the range checks distinguish invalid units, invalid pairs and misplaced pairs", () => {
+  assert.deepEqual(
+    lint(
+      "import t from 'dayjs'; const d=t(); d.isBetween(a,b,'day','xx'); d.isBetween(a,b,'[]'); d.isBetween(a,b,'typo','[]');",
+    ),
+    [
+      "dayjs/valid-is-between-inclusivity",
+      "dayjs/no-misplaced-inclusivity",
+      "dayjs/valid-unit",
+    ],
+  );
+});
+test("wrapper aliases distinguish native calls from mutation of a copy", () => {
+  const source =
+    "import time from '@/time'; const x=time(); x.getTime(); x.toDate().setTime(0);";
+  assert.deepEqual(lint(source), []);
+  assert.deepEqual(lint(source, { dayjs: { importSources: ["@/time"] } }), [
+    "dayjs/no-native-date-method",
+    "dayjs/no-detached-date-mutation",
+  ]);
+});

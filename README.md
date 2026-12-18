@@ -4,7 +4,7 @@
 [![ESLint 9 and 10](https://img.shields.io/badge/ESLint-9%20%7C%2010-4b32c3)](https://eslint.org/)
 [![MIT license](https://img.shields.io/badge/license-MIT-18794e)](https://github.com/nimaebra/eslint-plugin-dayjs/blob/main/LICENSE)
 
-Catch [Day.js](https://day.js.org/) mistakes in JavaScript and TypeScript before they reach production. Eight rules check arithmetic, timestamps, comparisons and validation. Zero runtime dependencies.
+Catch [Day.js](https://day.js.org/) mistakes in JavaScript and TypeScript before they reach production. Sixteen rules check arithmetic, timestamps, comparisons, parsing, time zones and native Date interop. Zero runtime dependencies.
 
 One letter can turn a seven-day trial into a seven-millisecond trial.
 
@@ -34,7 +34,7 @@ import dayjs from "eslint-plugin-dayjs";
 export default [dayjs.configs.recommended];
 ```
 
-Run `npx eslint .`. The preset enables all eight rules as errors. Rules report problems without rewriting your code.
+Run `npx eslint .`. The preset enables all 16 rules as errors. Rules report problems without rewriting your code.
 
 **Compatibility** · ESLint 9 or 10 with flat config. Node.js `^20.19.0 || ^22.13.0 || >=24`. Use a supported Node LTS release for new projects.
 
@@ -85,6 +85,21 @@ Each guide includes a failing example, a correction and the limits of detection.
 | [no-fresh-instance-equality](docs/rules/no-fresh-instance-equality.md) | `d === dayjs(d)`           | Compares the identity of two separate objects.     |
 | [no-misplaced-inclusivity](docs/rules/no-misplaced-inclusivity.md)     | `d.isBetween(a, b, "[]")`  | Puts endpoint brackets in the granularity slot.    |
 | [no-truthy-date-validation](docs/rules/no-truthy-date-validation.md)   | `if (dayjs(input)) save()` | Even invalid Day.js objects are truthy.            |
+
+### New in 0.2.0
+
+The recommended preset now enables eight additional rules as errors. Run ESLint after upgrading to review any new diagnostics. Each new rule can be overridden individually.
+
+| Rule                                                                       | Example flagged                       | Why it matters                                      |
+| -------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------- |
+| [no-method-as-condition](docs/rules/no-method-as-condition.md)             | `if (d.isValid) save()`               | Tests the function itself instead of calling it.    |
+| [no-native-date-method](docs/rules/no-native-date-method.md)               | `d.getTime()`                         | Calls a native Date API on a Day.js wrapper.        |
+| [no-detached-date-mutation](docs/rules/no-detached-date-mutation.md)       | `d.toDate().setHours(0)`              | Mutates a temporary copy and discards it.           |
+| [no-diff-unit-as-input](docs/rules/no-diff-unit-as-input.md)               | `d.diff("day")`                       | Parses a unit as the date to compare.               |
+| [no-misplaced-strict-flag](docs/rules/no-misplaced-strict-flag.md)         | `dayjs(s, fmt, true, "es")`           | Puts strict mode before the locale.                 |
+| [no-string-strict-flag](docs/rules/no-string-strict-flag.md)               | `dayjs(s, "YYYY", "true")`            | Passes text where strict parsing expects a boolean. |
+| [no-offset-in-tz-parser](docs/rules/no-offset-in-tz-parser.md)             | `dayjs.tz("2025-01-15T12:00Z", zone)` | Risks shifting an instant when converting zones.    |
+| [valid-is-between-inclusivity](docs/rules/valid-is-between-inclusivity.md) | `d.isBetween(a, b, "day", "xx")`      | Uses an invalid endpoint policy.                    |
 
 ## Configuration
 
