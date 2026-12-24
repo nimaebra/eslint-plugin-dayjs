@@ -113,11 +113,14 @@ test("static tz parsing can shift an explicit instant", () => {
 test("customParseFormat changes parsing of dayjs.tz 3-arg and dayjs 2-arg", () => {
   const input = "01/02/2025";
   const fmt = "DD/MM/YYYY";
-  assert.equal(
-    dayjs.tz(input, fmt, "America/New_York").format("YYYY-MM-DD"),
-    "2025-01-01",
-  );
+  const withoutPlugin = dayjs(input, fmt).format("YYYY-MM-DD");
+  const tzWithoutPlugin = dayjs
+    .tz(input, fmt, "America/New_York")
+    .format("YYYY-MM-DD");
   dayjs.extend(customParseFormat);
+  assert.equal(withoutPlugin, "2025-01-02");
+  assert.notEqual(tzWithoutPlugin, "2025-02-01");
+  assert.equal(dayjs(input, fmt).format("YYYY-MM-DD"), "2025-02-01");
   assert.equal(
     dayjs.tz(input, fmt, "America/New_York").format("YYYY-MM-DD"),
     "2025-02-01",

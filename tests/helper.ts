@@ -24,6 +24,7 @@ const typedTester = new RuleTester({
       sourceType: "module",
       project: "./tsconfig.json",
       tsconfigRootDir: fixturesDir,
+      disallowAutomaticSingleRunInference: true,
     },
   },
 });

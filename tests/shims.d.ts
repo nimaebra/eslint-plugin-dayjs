@@ -11,6 +11,7 @@ declare module "node:test" {
 declare module "node:assert/strict" {
   const assert: {
     equal<T>(actual: T, expected: T, message?: string): void;
+    notEqual<T>(actual: T, expected: T, message?: string): void;
     deepEqual<T>(actual: T, expected: T, message?: string): void;
     ok(value: unknown, message?: string): void;
     throws(fn: () => unknown, error?: unknown, message?: string): void;

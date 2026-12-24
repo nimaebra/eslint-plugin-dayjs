@@ -152,6 +152,7 @@ test("recommended catches real v1 semantic bugs in TypeScript", () => {
         sourceType: "module",
         project: "./tsconfig.json",
         tsconfigRootDir: fixturesDir,
+        disallowAutomaticSingleRunInference: true,
       },
     },
   };
@@ -193,6 +194,7 @@ for (const id of Object.keys(plugin.rules)) {
             sourceType: "module",
             project: "./tsconfig.json",
             tsconfigRootDir: fixturesDir,
+            disallowAutomaticSingleRunInference: true,
           },
         },
       };
