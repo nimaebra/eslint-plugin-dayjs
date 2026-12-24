@@ -1,6 +1,6 @@
 # dayjs/no-misplaced-inclusivity
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 The isBetween plugin expects a unit in position three and endpoint brackets in position four. Passing brackets as the unit can silently exclude a coupon's first valid instant.
 

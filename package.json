@@ -1,7 +1,7 @@
 {
   "name": "eslint-plugin-dayjs",
-  "version": "0.2.0",
-  "description": "Catch Day.js unit, timestamp, comparison and immutable update mistakes in JavaScript and TypeScript.",
+  "version": "1.0.0",
+  "description": "Catch real-world Day.js bugs in TypeScript and JavaScript with type-aware format, unit, timestamp, timezone, and immutability checks.",
   "keywords": [
     "eslint",
     "eslintplugin",
@@ -19,11 +19,14 @@
     "docs"
   ],
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "lint": "eslint lib tests scripts eslint.config.js",
-    "check": "npm run lint && npm run typecheck && npm test && npm run check:pack",
-    "typecheck": "tsc --noEmit --strict --module nodenext --target es2022 tests/config.mts",
-    "check:pack": "node scripts/check-pack.js",
+    "clean": "node -e \"const fs=require('fs'); fs.rmSync('lib',{recursive:true,force:true}); fs.rmSync('.test-dist',{recursive:true,force:true});\"",
+    "build": "tsc -p tsconfig.json",
+    "build:tests": "tsc -p tsconfig.test.json",
+    "test": "npm run build && npm run build:tests && node --test .test-dist/*.test.js .test-dist/rules/*.test.js",
+    "lint": "eslint src tests scripts eslint.config.js",
+    "typecheck": "npm run build && tsc --noEmit --strict --module nodenext --target es2022 tests/config.mts",
+    "check:pack": "npm run build && node scripts/check-pack.js",
+    "check": "npm run build && npm run lint && npm run typecheck && npm test && npm run check:pack",
     "prepublishOnly": "npm run check"
   },
   "engines": {

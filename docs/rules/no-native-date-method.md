@@ -1,6 +1,6 @@
 # dayjs/no-native-date-method
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 A migration from native dates can leave methods that throw at runtime. For example, an event sorter can read an epoch timestamp with `valueOf()`.
 

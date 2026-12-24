@@ -1,6 +1,6 @@
 # dayjs/no-reversed-arguments
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 Legacy date code may place a unit first. Day.js expects the amount first in add and subtract, while set accepts the unit first.
 

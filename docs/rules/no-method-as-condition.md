@@ -1,6 +1,6 @@
 # dayjs/no-method-as-condition
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 An invalid date still has an `isValid` function. Testing the function reference lets malformed data through a form guard.
 

@@ -1,6 +1,6 @@
 # dayjs/valid-is-between-inclusivity
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 A booking window often includes the arrival date and excludes the departure date. Invalid characters can cause Day.js to include an endpoint unintentionally.
 

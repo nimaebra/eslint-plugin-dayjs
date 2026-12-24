@@ -1,6 +1,6 @@
 # dayjs/no-is-valid-arguments
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 The instance method checks its receiver. Passing an input to isValid() on today's date can accept invalid form data.
 

@@ -1,4 +1,6 @@
 node_modules/
+lib/
+.test-dist/
 *.tgz
 coverage/
 .DS_Store

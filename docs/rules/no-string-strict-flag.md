@@ -1,6 +1,6 @@
 # dayjs/no-string-strict-flag
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 A string from configuration can silently disable strict parsing. For example, the date below can roll into March instead of failing validation.
 

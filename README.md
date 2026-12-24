@@ -4,57 +4,26 @@
 [![ESLint 9 and 10](https://img.shields.io/badge/ESLint-9%20%7C%2010-4b32c3)](https://eslint.org/)
 [![MIT license](https://img.shields.io/badge/license-MIT-18794e)](https://github.com/nimaebra/eslint-plugin-dayjs/blob/main/LICENSE)
 
-Catch [Day.js](https://day.js.org/) mistakes in JavaScript and TypeScript before they reach production. Sixteen rules check arithmetic, timestamps, comparisons, parsing, time zones and native Date interop. Zero runtime dependencies.
+Catch real-world [Day.js](https://day.js.org/) bugs in **TypeScript** and **JavaScript** before they reach production. Written in TypeScript with **zero runtime dependencies**, a 3-layer analyzer (TypeScript `TypeChecker` → TS AST annotations → scope tracker), and clean preset separation so TypeScript projects get zero duplicate compiler noise.
 
-One letter can turn a seven-day trial into a seven-millisecond trial.
-
-```js
+```ts
 import dayjs from "dayjs";
 
-const start = dayjs();
-const expires = start.add(7, "D"); // dayjs/valid-unit
-const correct = start.add(7, "day");
+export function formatExpiry(start: dayjs.Dayjs) {
+  start.add(7, "D");                 // dayjs/no-ignored-return-value + dayjs/valid-unit
+  return start.format("yyyy-MM-dd"); // dayjs/valid-format-tokens
+}
 ```
 
-Day.js accepts `"D"` in `start.get("D")` for the day of the month. In `add()`, the same string falls back to milliseconds. The rule checks the unit against the method you called.
-
 ## Quick start
-
-In a project that uses Day.js, install ESLint and the plugin.
 
 ```sh
 npm install --save-dev eslint eslint-plugin-dayjs
 ```
 
-Add the recommended preset to `eslint.config.mjs`.
+Choose the preset that matches your project in `eslint.config.mjs`:
 
-```js
-import dayjs from "eslint-plugin-dayjs";
-
-export default [dayjs.configs.recommended];
-```
-
-Run `npx eslint .`. The preset enables all 16 rules as errors. Rules report problems without rewriting your code.
-
-**Compatibility** · ESLint 9 or 10 with flat config. Node.js `^20.19.0 || ^22.13.0 || >=24`. Use a supported Node LTS release for new projects.
-
-<details>
-<summary>CommonJS configuration</summary>
-
-Use `eslint.config.cjs`.
-
-```js
-const dayjs = require("eslint-plugin-dayjs");
-
-module.exports = [dayjs.configs.recommended];
-```
-
-</details>
-
-<details>
-<summary>TypeScript configuration</summary>
-
-Keep your existing TypeScript parser configuration. If you have none, install `typescript` and `@typescript-eslint/parser` as development dependencies and use this flat config. The plugin works without type checking.
+### TypeScript (default — zero overlap with `tsc --strict`)
 
 ```js
 import parser from "@typescript-eslint/parser";
@@ -69,70 +38,94 @@ export default [
 ];
 ```
 
-</details>
-
-## Rules
-
-Each guide includes a failing example, a correction and the limits of detection. In the examples below, `d` is a Day.js instance.
-
-| Rule                                                                   | Example flagged            | Why it matters                                     |
-| ---------------------------------------------------------------------- | -------------------------- | -------------------------------------------------- |
-| [valid-unit](docs/rules/valid-unit.md)                                 | `d.add(1, "D")`            | Adds a millisecond when a day was likely intended. |
-| [no-ignored-return-value](docs/rules/no-ignored-return-value.md)       | `d.add(7, "day");`         | Discards the updated date.                         |
-| [no-epoch-unit-mismatch](docs/rules/no-epoch-unit-mismatch.md)         | `dayjs.unix(Date.now())`   | Passes milliseconds to a seconds API.              |
-| [no-is-valid-arguments](docs/rules/no-is-valid-arguments.md)           | `dayjs().isValid(input)`   | Checks the current date and ignores the input.     |
-| [no-reversed-arguments](docs/rules/no-reversed-arguments.md)           | `d.subtract("days", 2)`    | Puts the unit before the amount.                   |
-| [no-fresh-instance-equality](docs/rules/no-fresh-instance-equality.md) | `d === dayjs(d)`           | Compares the identity of two separate objects.     |
-| [no-misplaced-inclusivity](docs/rules/no-misplaced-inclusivity.md)     | `d.isBetween(a, b, "[]")`  | Puts endpoint brackets in the granularity slot.    |
-| [no-truthy-date-validation](docs/rules/no-truthy-date-validation.md)   | `if (dayjs(input)) save()` | Even invalid Day.js objects are truthy.            |
-
-### New in 0.2.0
-
-The recommended preset now enables eight additional rules as errors. Run ESLint after upgrading to review any new diagnostics. Each new rule can be overridden individually.
-
-| Rule                                                                       | Example flagged                       | Why it matters                                      |
-| -------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------- |
-| [no-method-as-condition](docs/rules/no-method-as-condition.md)             | `if (d.isValid) save()`               | Tests the function itself instead of calling it.    |
-| [no-native-date-method](docs/rules/no-native-date-method.md)               | `d.getTime()`                         | Calls a native Date API on a Day.js wrapper.        |
-| [no-detached-date-mutation](docs/rules/no-detached-date-mutation.md)       | `d.toDate().setHours(0)`              | Mutates a temporary copy and discards it.           |
-| [no-diff-unit-as-input](docs/rules/no-diff-unit-as-input.md)               | `d.diff("day")`                       | Parses a unit as the date to compare.               |
-| [no-misplaced-strict-flag](docs/rules/no-misplaced-strict-flag.md)         | `dayjs(s, fmt, true, "es")`           | Puts strict mode before the locale.                 |
-| [no-string-strict-flag](docs/rules/no-string-strict-flag.md)               | `dayjs(s, "YYYY", "true")`            | Passes text where strict parsing expects a boolean. |
-| [no-offset-in-tz-parser](docs/rules/no-offset-in-tz-parser.md)             | `dayjs.tz("2025-01-15T12:00Z", zone)` | Risks shifting an instant when converting zones.    |
-| [valid-is-between-inclusivity](docs/rules/valid-is-between-inclusivity.md) | `d.isBetween(a, b, "day", "xx")`      | Uses an invalid endpoint policy.                    |
-
-## Configuration
-
-To change a severity, place the override after the recommended preset.
+### TypeScript with type checking (recommended for full accuracy)
 
 ```js
-import dayjs from "eslint-plugin-dayjs";
-
-export default [
-  dayjs.configs.recommended,
-  { rules: { "dayjs/no-ignored-return-value": "warn" } },
-];
-```
-
-To select individual rules, register the plugin directly.
-
-```js
+import parser from "@typescript-eslint/parser";
 import dayjs from "eslint-plugin-dayjs";
 
 export default [
   {
-    plugins: { dayjs },
-    rules: {
-      "dayjs/valid-unit": "error",
-      "dayjs/no-epoch-unit-mismatch": "error",
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    languageOptions: {
+      parser,
+      parserOptions: { projectService: true },
     },
   },
+  dayjs.configs["recommended-type-checked"], // alias: dayjs.configs.recommendedTypeChecked
 ];
 ```
 
-### Shared wrappers and BadMutable
+### Plain JavaScript
 
-If your project re-exports a configured Day.js factory, include the exact import path in `settings.dayjs.importSources`. If your shared setup enables [BadMutable](https://day.js.org/docs/en/plugin/bad-mutable), set `mutable` to `true`.
+```js
+import dayjs from "eslint-plugin-dayjs";
+
+export default [
+  dayjs.configs["recommended-js"], // alias: dayjs.configs.recommendedJs
+];
+```
+
+**Compatibility** · ESLint 9 or 10 with flat config. Node.js `^20.19.0 || ^22.13.0 || >=24`.
+
+## Presets
+
+| Preset | Rules | Audience |
+| --- | --- | --- |
+| `recommended` | 12 | TypeScript projects (no duplicate `tsc --strict` rules). Upgrades automatically when `TypeChecker` is configured. |
+| `recommended-type-checked` (`recommendedTypeChecked`) | 14 | TypeScript projects with `projectService: true` or `project`. Adds `no-nullable-input` and `require-custom-parse-format`. |
+| `recommended-js` (`recommendedJs`) | 20 | Plain JavaScript projects. Adds 8 type-guard rules that `tsc` already handles in TypeScript. |
+
+## Rules
+
+### Core semantic rules (`recommended`)
+
+Real bugs that `tsc --strict` cannot catch.
+
+| Rule | Example flagged | Why it matters |
+| --- | --- | --- |
+| [valid-format-tokens](docs/rules/valid-format-tokens.md) | `d.format("yyyy-MM-dd")` | Catches `yyyy`/`yy`, `dd` as day-of-month, `MM`/`mm` swaps, missing AM/PM, unescaped text, and missing format plugin tokens. |
+| [no-ambiguous-date-input](docs/rules/no-ambiguous-date-input.md) | `dayjs(2025)` | Numeric years parse as ms since 1970; numeric epoch strings fail; `""` and `null` are always invalid. |
+| [valid-component-range](docs/rules/valid-component-range.md) | `d.month(12)` | Months are 0-indexed (`0`–`11`), `day()` is weekday (`0`–`6`), quarters `1`–`4`, ISO weekdays `1`–`7`. |
+| [require-plugin-dependencies](docs/rules/require-plugin-dependencies.md) | `dayjs.extend(timezone)` | Flags extending `timezone` without its required `utc` dependency. |
+| [valid-unit](docs/rules/valid-unit.md) | `d.add(1, "D")` | Catches Day.js `.d.ts` bugs (`"D"` / `"date"` in `add`/`subtract`/`diff`/`duration`) and missing unit plugins. |
+| [no-ignored-return-value](docs/rules/no-ignored-return-value.md) | `d.add(7, "day");` | Catches discarded `Dayjs` and `Duration` updates, including infinite `for`-loop updates and `void`. |
+| [no-epoch-unit-mismatch](docs/rules/no-epoch-unit-mismatch.md) | `dayjs.unix(Date.now())` | Prevents mixing seconds and ms across `Date.now()`, `getTime()`, `Date.parse()`, `+new Date()`, and 10/13-digit literals. |
+| [no-fresh-instance-equality](docs/rules/no-fresh-instance-equality.md) | `d === d.add(1, "day")` | Compares identity of distinct Day.js instances instead of calling `.isSame()`. |
+| [no-offset-in-tz-parser](docs/rules/no-offset-in-tz-parser.md) | `dayjs.tz(dt.toISOString(), zone)` | Risks shifting an explicit instant instead of converting with `dayjs(input).tz(zone)`. |
+| [no-truthy-date-validation](docs/rules/no-truthy-date-validation.md) | `if (dayjs(input)) save()` | Non-nullable Day.js instances are always truthy even when invalid. |
+| [no-diff-unit-as-input](docs/rules/no-diff-unit-as-input.md) | `d.diff("day")` | Parses a unit name as the comparison date. |
+| [no-detached-date-mutation](docs/rules/no-detached-date-mutation.md) | `d.toDate().setHours(0)` | Mutates a temporary `Date` copy and discards it. |
+
+### Type-checked rules (`recommended-type-checked`)
+
+| Rule | Example flagged | Why it matters |
+| --- | --- | --- |
+| [no-nullable-input](docs/rules/no-nullable-input.md) | `dayjs(maybeStr)` | `undefined` silently becomes **now**; `null` silently becomes **Invalid Date**. |
+| [require-custom-parse-format](docs/rules/require-custom-parse-format.md) | `dayjs(s, "DD/MM/YYYY")` | Format strings are silently ignored without `customParseFormat`. |
+
+### JavaScript type-guard rules (`recommended-js`)
+
+Kept out of TypeScript's `recommended` preset because `tsc --strict` already enforces them.
+
+| Rule | Example flagged | Why it matters |
+| --- | --- | --- |
+| [no-is-valid-arguments](docs/rules/no-is-valid-arguments.md) | `dayjs().isValid(input)` | Checks the current date and ignores the input. |
+| [no-reversed-arguments](docs/rules/no-reversed-arguments.md) | `d.subtract("days", 2)` | Puts the unit before the amount. |
+| [no-misplaced-inclusivity](docs/rules/no-misplaced-inclusivity.md) | `d.isBetween(a, b, "[]")` | Puts endpoint brackets in the granularity slot. |
+| [valid-is-between-inclusivity](docs/rules/valid-is-between-inclusivity.md) | `d.isBetween(a, b, "day", "xx")` | Uses an invalid endpoint policy. |
+| [no-method-as-condition](docs/rules/no-method-as-condition.md) | `if (d.isValid) save()` | Tests the function reference instead of calling it. |
+| [no-native-date-method](docs/rules/no-native-date-method.md) | `d.getTime()` | Calls a native `Date` method on a Day.js wrapper. |
+| [no-misplaced-strict-flag](docs/rules/no-misplaced-strict-flag.md) | `dayjs(s, fmt, true, "es")` | Puts strict mode before the locale. |
+| [no-string-strict-flag](docs/rules/no-string-strict-flag.md) | `dayjs(s, "YYYY", "true")` | Passes text where strict parsing expects a boolean. |
+
+### Opt-in rules
+
+| Rule | Example flagged | Why it matters |
+| --- | --- | --- |
+| [no-global-state-mutation](docs/rules/no-global-state-mutation.md) | `dayjs.locale("fr")` | Prevents cross-request global locale/timezone mutation in SSR and Node.js servers. |
+
+## Settings
 
 ```js
 import dayjs from "eslint-plugin-dayjs";
@@ -144,25 +137,27 @@ export default [
       dayjs: {
         importSources: ["@/lib/time"],
         mutable: false,
+        plugins: ["utc", "timezone", "customParseFormat"],
       },
     },
   },
 ];
 ```
 
-| Setting         | Default | Effect                                                                          |
-| --------------- | ------- | ------------------------------------------------------------------------------- |
-| `importSources` | `[]`    | Additional modules whose default export behaves like the Day.js factory.        |
-| `mutable`       | `false` | Set to `true` to suppress discarded-update warnings for files using BadMutable. |
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `importSources` | `[]` | Additional modules whose default export behaves like the Day.js factory (optional when `TypeChecker` is enabled). |
+| `mutable` | `false` | Set to `true` to suppress `no-ignored-return-value` for projects using BadMutable. |
+| `plugins` | `undefined` | Explicit list of registered Day.js plugins. When omitted, plugins are auto-detected from the TypeScript program if available. |
 
-### What the analyzer recognizes
+## How the 3-layer analyzer works
 
-The rules follow imports from `dayjs` and `dayjs/esm`, CommonJS calls, simple `const` aliases, recognized chains and TypeScript assertions. They respect scope, so a local variable named `dayjs` does not trigger a rule by name alone.
-
-The analyzer skips most dynamic arguments, reassigned variables and unknown function parameters. It assumes standard Day.js 1.x behavior. It recognizes common extension units without checking whether you registered the corresponding plugins. Same-file BadMutable registration suppresses the ignored-result rule for that file.
+1. **TypeScript `TypeChecker`** (automatic when `projectService: true` or `project` is set) — resolves `Dayjs`, `Duration`, `Date`, union nullability, function parameters, React props, helper returns, and loaded plugins across files with zero runtime dependencies.
+2. **TypeScript AST annotations** (fast syntactic-only TS configs) — reads explicit parameter and variable annotations like `d: Dayjs`.
+3. **Scope-aware syntactic tracker** (plain JS and unannotated TS) — follows `dayjs` / `dayjs/esm` / `importSources`, CommonJS `require`, `const` and consistently-typed `let` bindings, chains, `dayjs.duration()`, and `Date` expressions.
 
 ## Contributing
 
-See the [contributor guide](https://github.com/nimaebra/eslint-plugin-dayjs/blob/main/CONTRIBUTING.md) to run tests or propose a rule. For a false positive, please include a small reproducible example, your Day.js extensions and the expected diagnostic.
+See the [contributor guide](https://github.com/nimaebra/eslint-plugin-dayjs/blob/main/CONTRIBUTING.md) to run checks or propose a rule.
 
 Independent community project. Released under the [MIT license](LICENSE).

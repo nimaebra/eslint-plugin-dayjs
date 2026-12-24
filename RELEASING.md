@@ -33,7 +33,7 @@ Before the first automated release, register a [GitHub Actions trusted publisher
 
 1. On a release branch run `npm version patch --no-git-tag-version` (or minor/major). Review both manifests. Run `npm run check`, commit, and merge through a pull request.
 2. After main passes CI, create a **stable** GitHub Release with a new tag exactly matching the version, such as `v0.1.1`, on that commit. Review the release notes. Publishing the release starts the npm workflow. Drafts, pre-releases and tag pushes alone do not publish.
-3. The workflow repeats CI, checks the tag against the manifest and main history, then publishes from a GitHub-hosted runner with OIDC and provenance. The publish job skips lifecycle scripts because the checked-in JavaScript needs no build. Approve the environment deployment if configured.
+3. The workflow repeats CI, checks the tag against the manifest and main history, installs dependencies with `--ignore-scripts`, runs `npm run build` to compile TypeScript into `lib/`, then publishes from a GitHub-hosted runner with OIDC and provenance (`--ignore-scripts`). Approve the environment deployment if configured.
 4. Verify the version, license and provenance on npm. For example, run `npm view eslint-plugin-dayjs@0.1.1 version license dist.attestations`.
 
 If a run fails, check whether the version already exists before retrying. Re-run a failed job only for an unpublished version and an unchanged, reviewed tag. For a published defect, fix forward with a new version.

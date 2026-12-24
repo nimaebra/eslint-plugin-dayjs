@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
       - name: Verify the tag and main branch history
         run: |
           git merge-base --is-ancestor HEAD origin/main

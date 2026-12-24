@@ -16,17 +16,16 @@ assert.equal(pack.name, pkg.name);
 assert.equal(pack.version, pkg.version);
 assert.equal(pkg.license, "MIT");
 const files = pack.files.map((f) => f.path);
+const coreModules = ["index", "types", "analyze", "units", "format"];
 const expected = [
   "LICENSE",
   "README.md",
   "package.json",
-  "lib/index.js",
-  "lib/index.d.ts",
-  "lib/analyze.js",
-  "lib/units.js",
+  ...coreModules.flatMap((m) => [`lib/${m}.js`, `lib/${m}.d.ts`]),
   ...Object.keys(plugin.rules).flatMap((id) => [
-    "lib/rules/" + id + ".js",
-    "docs/rules/" + id + ".md",
+    `lib/rules/${id}.js`,
+    `lib/rules/${id}.d.ts`,
+    `docs/rules/${id}.md`,
   ]),
 ];
 assert.deepEqual(

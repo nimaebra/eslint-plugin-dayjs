@@ -1,6 +1,6 @@
 # dayjs/no-misplaced-strict-flag
 
-Enabled as an error in the recommended preset. No options or automatic fixes.
+Enabled as an error in the `recommended-js` preset (covered by `tsc --strict` in TypeScript). No options or automatic fixes.
 
 A Spanish invoice import can reject valid month names when the locale is placed after the strict flag. The supported order is input, format, optional locale, then strictness.
 
