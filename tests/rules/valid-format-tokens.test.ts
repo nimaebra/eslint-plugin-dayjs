@@ -19,6 +19,7 @@ runRule(
     "d.format('MMMM D, YYYY [on] dddd');",
     "d.format();",
     "d.format(fmt);",
+    "d.format(`${fmt}`);",
     "dayjs.duration(1, 'hour').format('HH:mm:ss');",
     "dayjs.duration(1, 'day').format('DD:HH:mm');",
     {
@@ -36,12 +37,17 @@ runRule(
     ["d.format('yyyy-MM-DD');", "lowercaseYear"],
     ["d.format('yy-MM-DD');", "lowercaseYear"],
     ["d.format('yyyyMMdd');", "lowercaseYear"],
+    ["d.format('Y-MM-DD');", "singleUppercaseYear"],
     ["d.format('YYYY-MM-dd');", "weekdayAsDate"],
     ["d.format('dd/MM/YYYY');", "weekdayAsDate"],
     ["d.format('YYYY-mm-DD');", "minuteAsMonth"],
     ["d.format('DD/mm/YYYY');", "minuteAsMonth"],
     ["d.format('HH:MM');", "monthAsMinute"],
     ["d.format('hh:MM:ss A');", "monthAsMinute"],
+    ["d.format('HH:mm:SS');", "uppercaseSeconds"],
+    ["d.format('HH:mm:ss.sss');", "lowercaseMilliseconds"],
+    ["d.format(`YYYY-mm-DD`);", "minuteAsMonth"],
+    ["dayjs.duration(90, 'minute').format('HH:MM');", "monthAsMinute"],
     ["d.format('YYYY-MM-DD hh:mm');", "twelveHourNoMeridiem"],
     ["d.format('h:mm');", "twelveHourNoMeridiem"],
     ["d.format('YYYY-MM-DD at HH:mm');", "unescapedText"],
@@ -76,6 +82,10 @@ runTypedRule(
     {
       code: "import type { Dayjs } from 'dayjs'; export function f(d: Dayjs) { return d.format('HH:MM'); }",
       errors: [{ messageId: "monthAsMinute" }],
+    },
+    {
+      code: "import type { Dayjs } from 'dayjs'; export function f(d: Dayjs) { return d?.format('HH:mm:SS'); }",
+      errors: [{ messageId: "uppercaseSeconds" }],
     },
   ],
 );

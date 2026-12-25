@@ -21,7 +21,10 @@ export = createRule(
       }
 
       const callee = unwrap(node.callee);
-      if (callee?.type === "MemberExpression" && member(callee) === "setDefault") {
+      if (
+        callee?.type === "MemberExpression" &&
+        member(callee) === "setDefault"
+      ) {
         const obj = unwrap(callee.object);
         if (
           obj?.type === "MemberExpression" &&

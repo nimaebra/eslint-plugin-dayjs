@@ -33,7 +33,12 @@ const setup = "import dayjs from 'dayjs'; const d=dayjs(input); ";
 
 export type ValidCase =
   | string
-  | { code: string; settings?: Record<string, unknown>; options?: unknown[]; languageOptions?: Record<string, unknown> };
+  | {
+      code: string;
+      settings?: Record<string, unknown>;
+      options?: unknown[];
+      languageOptions?: Record<string, unknown>;
+    };
 
 export type InvalidCase =
   | [string, string]
@@ -136,7 +141,10 @@ export function runRule(
 
 export function runTypedRule(
   id: keyof typeof plugin.rules,
-  valid: Array<string | { code: string; settings?: Record<string, unknown>; options?: unknown[] }>,
+  valid: Array<
+    | string
+    | { code: string; settings?: Record<string, unknown>; options?: unknown[] }
+  >,
   invalid: Array<{
     code: string;
     errors: Array<{ messageId: string }>;

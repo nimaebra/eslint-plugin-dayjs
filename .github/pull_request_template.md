@@ -6,4 +6,4 @@ Describe the behavior and link the relevant issue.
 
 - [ ] Added a regression case and a nearby example that should pass.
 - [ ] Updated the rule guide if behavior changed.
-- [ ] Ran `npm run check`.
+- [ ] Ran `pnpm run check`.

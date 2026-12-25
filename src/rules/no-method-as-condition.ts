@@ -21,7 +21,11 @@ export = createRule(
         isCondition(node) &&
         kind(node.object) === "date"
       ) {
-        context.report({ node: node as never, messageId: "reference", data: { name } });
+        context.report({
+          node: node as never,
+          messageId: "reference",
+          data: { name },
+        });
       }
     },
   }),

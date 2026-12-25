@@ -17,7 +17,11 @@ export = createRule(
       const arg = args[args.length - 1];
       const value = text(arg);
       if (value === "true" || value === "false") {
-        context.report({ node: arg as never, messageId: "string", data: { value } });
+        context.report({
+          node: arg as never,
+          messageId: "string",
+          data: { value },
+        });
       }
     },
   }),

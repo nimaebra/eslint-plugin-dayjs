@@ -31,11 +31,12 @@ export = createRule(
           num >= 1e11 &&
           num < 1e14);
 
-      if (
-        isSeconds &&
-        (name === "dayjs" || name === "utc" || name === "tz")
-      ) {
-        context.report({ node: arg as never, messageId: "seconds", data: { name } });
+      if (isSeconds && (name === "dayjs" || name === "utc" || name === "tz")) {
+        context.report({
+          node: arg as never,
+          messageId: "seconds",
+          data: { name },
+        });
       } else if (isMs && name === "unix") {
         context.report({ node: arg as never, messageId: "ms", data: { name } });
       }

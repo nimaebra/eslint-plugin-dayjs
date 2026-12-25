@@ -28,24 +28,24 @@ function lint(
   return messages.map((m) => m.ruleId ?? m.message);
 }
 
-test("v1 presets register exact rule sets and aliases", () => {
+test("v1.1 presets register exact rule sets and aliases", () => {
   const allRules = Object.keys(plugin.rules);
-  assert.equal(allRules.length, 23);
+  assert.equal(allRules.length, 29);
 
   const recommended = Object.keys(plugin.configs.recommended.rules ?? {});
-  assert.equal(recommended.length, 12);
+  assert.equal(recommended.length, 16);
 
   const typeChecked = Object.keys(
     plugin.configs["recommended-type-checked"].rules ?? {},
   );
-  assert.equal(typeChecked.length, 14);
+  assert.equal(typeChecked.length, 19);
   assert.deepEqual(
     plugin.configs.recommendedTypeChecked,
     plugin.configs["recommended-type-checked"],
   );
 
   const jsRules = Object.keys(plugin.configs["recommended-js"].rules ?? {});
-  assert.equal(jsRules.length, 20);
+  assert.equal(jsRules.length, 24);
   assert.deepEqual(
     plugin.configs.recommendedJs,
     plugin.configs["recommended-js"],
@@ -62,8 +62,14 @@ test("v1 presets register exact rule sets and aliases", () => {
     "dayjs/no-misplaced-strict-flag",
     "dayjs/no-string-strict-flag",
   ]) {
-    assert.ok(!recommended.includes(redundant), `${redundant} must not be in recommended`);
-    assert.ok(jsRules.includes(redundant), `${redundant} must be in recommended-js`);
+    assert.ok(
+      !recommended.includes(redundant),
+      `${redundant} must not be in recommended`,
+    );
+    assert.ok(
+      jsRules.includes(redundant),
+      `${redundant} must be in recommended-js`,
+    );
   }
 });
 
@@ -164,12 +170,47 @@ test("recommended catches real v1 semantic bugs in TypeScript", () => {
   ]);
 });
 
+test("analyzer handles dayjs/esm, let reassignment, satisfies/as wrappers, and spread args", () => {
+  assert.deepEqual(
+    lint(
+      "import dayjs from 'dayjs/esm'; let d = dayjs('2025-01-01'); d = d.add(1, 'day'); d.add(1, 'D');",
+      plugin.configs["recommended-js"],
+    ),
+    ["dayjs/no-ignored-return-value", "dayjs/valid-unit"],
+  );
+  assert.deepEqual(
+    lint(
+      "import dayjs from 'dayjs'; let d = dayjs('2025-01-01'); d = 'not-a-date'; d.add(1, 'D');",
+      plugin.configs["recommended-js"],
+    ),
+    [],
+  );
+  assert.deepEqual(
+    lint(
+      "import dayjs from 'dayjs'; const d = dayjs('2025-01-01'); d.add(...args);",
+      plugin.configs["recommended-js"],
+    ),
+    ["dayjs/no-ignored-return-value"],
+  );
+  assert.deepEqual(
+    lint(
+      "import dayjs from 'dayjs'; const d = dayjs('2025-01-01'); const next = d.add(...args); void next;",
+      plugin.configs["recommended-js"],
+    ),
+    [],
+  );
+});
+
 const typeCheckedDocRules = new Set([
   "no-nullable-input",
   "require-custom-parse-format",
+  "require-locale-import",
 ]);
 
-const optInDocRules = new Set(["no-global-state-mutation"]);
+const optInDocRules = new Set([
+  "no-global-state-mutation",
+  "require-strict-parsing",
+]);
 
 for (const id of Object.keys(plugin.rules)) {
   test(`${id} documented examples`, () => {

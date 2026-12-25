@@ -4,6 +4,7 @@ export interface DayjsSettings {
   importSources?: string[];
   mutable?: boolean;
   plugins?: string[];
+  locales?: string[];
 }
 
 export type KindName =
@@ -21,10 +22,7 @@ export type KindName =
   | "undefined";
 
 export type ValueKind =
-  | KindName
-  | { text: string }
-  | { plugin: string }
-  | undefined;
+  KindName | { text: string } | { plugin: string } | undefined;
 
 export interface TypeInfo {
   isDayjs: boolean;
@@ -99,6 +97,12 @@ export interface Analyzer {
   hasPlugin(name: string): boolean;
   configuredPlugins: Set<string> | undefined;
   filePlugins: Set<string>;
+  hasLocaleInfo: boolean;
+  hasLocale(name: string): boolean;
+  configuredLocales: Set<string> | undefined;
+  fileLocales: Set<string>;
+  isDiscarded(node: AnyNode): boolean;
+  isNaNNode(node: AnyNode | undefined): boolean;
   mutable: boolean;
 }
 

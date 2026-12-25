@@ -15,6 +15,9 @@ runRule(
     ["d['toDate']()['setTime'](0);", "discarded"],
     ["d.startOf('day').toDate().setFullYear(2027);", "discarded"],
     ["d.toDate().setYear(90);", "discarded"],
+    ["void d.toDate().setHours(0);", "discarded"],
+    ["for (let i = 0; i < 1; d.toDate().setDate(i)) {}", "discarded"],
+    ["(d.toDate().setHours(0), 1);", "discarded"],
   ],
 );
 
@@ -26,6 +29,10 @@ runTypedRule(
   [
     {
       code: "import type { Dayjs } from 'dayjs'; export function f(d: Dayjs) { d.toDate().setHours(0); }",
+      errors: [{ messageId: "discarded" }],
+    },
+    {
+      code: "import type { Dayjs } from 'dayjs'; export function f(d: Dayjs) { d?.toDate().setHours(0); }",
       errors: [{ messageId: "discarded" }],
     },
   ],

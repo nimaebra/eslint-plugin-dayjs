@@ -7,6 +7,8 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import duration from "dayjs/plugin/duration";
+import weekYear from "dayjs/plugin/weekYear";
+import isoWeeksInYear from "dayjs/plugin/isoWeeksInYear";
 import "dayjs/locale/es";
 
 dayjs.extend(isoWeek);
@@ -131,12 +133,14 @@ test("strict parsing expects a locale before its boolean", () => {
   const input = "15 enero 2018";
   const fmt = "DD MMMM YYYY";
   assert.equal(
-    (dayjs as unknown as (a: string, b: string, c: boolean, d: string) => dayjs.Dayjs)(
-      input,
-      fmt,
-      true,
-      "es",
-    ).isValid(),
+    (
+      dayjs as unknown as (
+        a: string,
+        b: string,
+        c: boolean,
+        d: string,
+      ) => dayjs.Dayjs
+    )(input, fmt, true, "es").isValid(),
     false,
   );
   assert.equal(dayjs(input, fmt, "es", true).isValid(), true);
@@ -147,4 +151,63 @@ test("a string flag does not enforce strict calendar validation", () => {
   const fmt = "YYYY-MM-DD";
   assert.equal(dayjs(input, fmt, "true").isValid(), true);
   assert.equal(dayjs(input, fmt, true).isValid(), false);
+});
+
+test("invalid timezone throws RangeError at runtime", () => {
+  assert.throws(() => dayjs.tz("2025-01-15", "America/NewYork"), RangeError);
+  assert.throws(() => dayjs.tz("2025-01-15", "UTC+2"), RangeError);
+});
+
+test("malformed utcOffset string is silently ignored and large numbers produce bogus offsets", () => {
+  const base = dayjs("2025-01-15T12:00:00Z");
+  assert.equal(base.utcOffset("UTC+5").format(), base.format());
+  assert.match(base.utcOffset(3600).format(), /\+60:00$/);
+});
+
+test("invalid duration inputs evaluate to NaN and dayjs(duration) coerces to 1970", () => {
+  assert.ok(Number.isNaN(dayjs.duration("1d").asMilliseconds()));
+  assert.ok(
+    Number.isNaN(
+      dayjs
+        .duration({ date: 1 } as unknown as Record<string, number>)
+        .asMilliseconds(),
+    ),
+  );
+  assert.equal(dayjs(dayjs.duration(1, "day") as never).year(), 1970);
+});
+
+test("object spread leaks internal Day.js fields and drops methods", () => {
+  const copy = { ...(d as unknown as Record<string, unknown>) };
+  assert.equal(typeof copy.format, "undefined");
+  assert.ok("$d" in copy);
+  assert.ok("$y" in copy);
+});
+
+test("missing plugin dependencies throw TypeError at runtime", () => {
+  assert.throws(() => dayjs.duration(1, "day").humanize(), TypeError);
+  dayjs.extend(weekYear);
+  assert.throws(
+    () => (d as unknown as { weekYear(): number }).weekYear(),
+    TypeError,
+  );
+  dayjs.extend(isoWeeksInYear);
+  assert.throws(
+    () => (d as unknown as { isoWeeksInYear(): number }).isoWeeksInYear(),
+    TypeError,
+  );
+});
+
+test("date(0) rolls back into the previous month", () => {
+  assert.equal(dayjs("2025-03-15").date(0).format("YYYY-MM-DD"), "2025-02-28");
+});
+
+test("HH:mm:SS and ss.sss format tokens corrupt output", () => {
+  const sample = dayjs("2025-03-15T14:05:09.123");
+  assert.equal(sample.format("HH:mm:SS"), "14:05:SS");
+  assert.equal(sample.format("HH:mm:ss.sss"), "14:05:09.099");
+  assert.equal(sample.format("HH:mm:ss.SSS"), "14:05:09.123");
+});
+
+test("unloaded locale silently falls back to English", () => {
+  assert.equal(dayjs("2025-01-15").locale("fr").format("MMMM"), "January");
 });

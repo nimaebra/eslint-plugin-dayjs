@@ -14,16 +14,10 @@ import type {
 // Numeric values from typescript's TypeFlags enum so we never import typescript at runtime.
 const TYPE_FLAG_ANY = 1;
 const TYPE_FLAG_UNKNOWN = 2;
-const TYPE_FLAG_STRING = 4;
-const TYPE_FLAG_NUMBER = 8;
-const TYPE_FLAG_BOOLEAN = 16;
 const TYPE_FLAG_VOID = 16384;
 const TYPE_FLAG_UNDEFINED = 32768;
 const TYPE_FLAG_NULL = 65536;
 const TYPE_FLAG_NEVER = 131072;
-const TYPE_FLAG_STRING_LITERAL = 128;
-const TYPE_FLAG_NUMBER_LITERAL = 256;
-const TYPE_FLAG_BOOLEAN_LITERAL = 512;
 
 const wrappers = new Set([
   "TSAsExpression",
@@ -131,9 +125,12 @@ const dual = new Set([
 
 const PLUGIN_PATH_RE =
   /dayjs\/(?:esm\/)?plugin\/([a-zA-Z0-9_-]+)(?:\.d\.ts|\.js)?$/;
+const LOCALE_PATH_RE =
+  /dayjs\/(?:esm\/)?locale\/([a-zA-Z0-9_-]+)(?:\.d\.ts|\.js)?$/;
 const DAYJS_FILE_RE = /(?:^|[/\\])dayjs(?:[/\\]|$)/;
 
 const programPluginsCache = new WeakMap<ts.Program, Set<string>>();
+const programLocalesCache = new WeakMap<ts.Program, Set<string>>();
 const analyzerCache = new WeakMap<object, Analyzer>();
 
 function getProgramPlugins(program: ts.Program): Set<string> {
@@ -147,6 +144,19 @@ function getProgramPlugins(program: ts.Program): Set<string> {
   }
   programPluginsCache.set(program, plugins);
   return plugins;
+}
+
+function getProgramLocales(program: ts.Program): Set<string> {
+  const cached = programLocalesCache.get(program);
+  if (cached) return cached;
+  const locales = new Set<string>();
+  for (const sf of program.getSourceFiles()) {
+    const normalized = sf.fileName.replace(/\\/g, "/");
+    const m = LOCALE_PATH_RE.exec(normalized);
+    if (m) locales.add(m[1].toLowerCase());
+  }
+  programLocalesCache.set(program, locales);
+  return locales;
 }
 
 function isFromDayjsFile(symbol: ts.Symbol | undefined): boolean {
@@ -167,7 +177,10 @@ function isFromPluginFile(
   if (!decls || decls.length === 0) return false;
   return decls.some((d) => {
     const f = d.getSourceFile().fileName.replace(/\\/g, "/");
-    return f.includes(`dayjs/plugin/${pluginName}`) || f.includes(`dayjs/esm/plugin/${pluginName}`);
+    return (
+      f.includes(`dayjs/plugin/${pluginName}`) ||
+      f.includes(`dayjs/esm/plugin/${pluginName}`)
+    );
   });
 }
 
@@ -193,7 +206,7 @@ function isDayjsFactoryType(type: ts.Type): boolean {
 
 function inspectSingleType(
   type: ts.Type,
-  checker: ts.TypeChecker,
+  _checker: ts.TypeChecker,
 ): {
   isDayjs: boolean;
   isDuration: boolean;
@@ -243,8 +256,7 @@ function inspectSingleType(
   const isDuration =
     symName === "Duration" && isFromPluginFile(sym, "duration");
   const isNativeDate = isNativeDateSymbol(sym);
-  const isFactory =
-    !isDayjs && !isDuration && isDayjsFactoryType(type);
+  const isFactory = !isDayjs && !isDuration && isDayjsFactoryType(type);
   return {
     isDayjs,
     isDuration,
@@ -285,7 +297,8 @@ function inspectTsType(type: ts.Type, checker: ts.TypeChecker): TypeInfo {
     isFactory,
     includesNull,
     includesUndefined,
-    isDefinitelyTruthyDayjs: isDayjs && allPartsDayjs && !includesNull && !includesUndefined,
+    isDefinitelyTruthyDayjs:
+      isDayjs && allPartsDayjs && !includesNull && !includesUndefined,
   };
 }
 
@@ -387,9 +400,24 @@ function analyzer(context: Rule.RuleContext): Analyzer {
     return false;
   }
 
-  // Pre-scan same-file plugin imports/extends via lightweight AST walk?
-  // We collect them lazily during variable/call inspection AND via a quick import/require scan on Program.ast.
-  function scanFilePlugins(ast: AnyNode): void {
+  const configuredLocales = Array.isArray(settings.locales)
+    ? new Set(settings.locales.map((l) => l.toLowerCase()))
+    : undefined;
+  const programLocales = program ? getProgramLocales(program) : undefined;
+  const fileLocales = new Set<string>();
+
+  const hasLocaleInfo = hasTypeChecker || configuredLocales !== undefined;
+
+  function hasLocale(name: string): boolean {
+    const normalized = name.toLowerCase();
+    if (normalized === "en") return true;
+    if (fileLocales.has(normalized)) return true;
+    if (configuredLocales?.has(normalized)) return true;
+    if (programLocales?.has(normalized)) return true;
+    return false;
+  }
+
+  function scanFileImports(ast: AnyNode): void {
     const body = ast.body;
     if (!Array.isArray(body)) return;
     const pluginVarToName = new Map<string, string>();
@@ -428,6 +456,10 @@ function analyzer(context: Rule.RuleContext): Analyzer {
             }
           }
         }
+        const lm = LOCALE_PATH_RE.exec(src);
+        if (lm) {
+          fileLocales.add(lm[1].toLowerCase());
+        }
       } else if (stmt.type === "VariableDeclaration") {
         const decls = stmt.declarations as AnyNode[] | undefined;
         for (const decl of decls ?? []) {
@@ -448,12 +480,30 @@ function analyzer(context: Rule.RuleContext): Analyzer {
             if (pm && decl.id.name) {
               pluginVarToName.set(decl.id.name, pm[1]);
             }
+            const lm = LOCALE_PATH_RE.exec(src);
+            if (lm) {
+              fileLocales.add(lm[1].toLowerCase());
+            }
+          }
+        }
+      } else if (stmt.type === "ExpressionStatement") {
+        const expr = unwrap(stmt.expression);
+        if (
+          expr?.type === "CallExpression" &&
+          expr.callee?.type === "Identifier" &&
+          expr.callee.name === "require" &&
+          expr.arguments?.[0]?.type === "Literal" &&
+          typeof expr.arguments[0].value === "string"
+        ) {
+          const lm = LOCALE_PATH_RE.exec(expr.arguments[0].value);
+          if (lm) {
+            fileLocales.add(lm[1].toLowerCase());
           }
         }
       }
     }
 
-    // Look for top-level dayjs.extend(...) calls in the file body.
+    // Look for top-level dayjs.extend(...) and dayjs.locale(name, def) calls in the file body.
     for (const stmt of body as AnyNode[]) {
       if (stmt.type !== "ExpressionStatement") continue;
       const expr = unwrap(stmt.expression);
@@ -484,11 +534,22 @@ function analyzer(context: Rule.RuleContext): Analyzer {
           const pm = PLUGIN_PATH_RE.exec(arg0.arguments[0].value);
           if (pm) filePlugins.add(pm[1]);
         }
+      } else if (
+        method === "locale" &&
+        obj?.type === "Identifier" &&
+        obj.name &&
+        factoryNames.has(obj.name) &&
+        (expr.arguments?.length ?? 0) >= 2
+      ) {
+        const arg0 = unwrap(expr.arguments?.[0]);
+        if (arg0?.type === "Literal" && typeof arg0.value === "string") {
+          fileLocales.add(arg0.value.toLowerCase());
+        }
       }
     }
   }
 
-  scanFilePlugins(source.ast as unknown as AnyNode);
+  scanFileImports(source.ast as unknown as AnyNode);
 
   const memo = new WeakMap<object, ValueKind>();
   const varMemo = new WeakMap<Scope.Variable, ValueKind>();
@@ -636,7 +697,8 @@ function analyzer(context: Rule.RuleContext): Analyzer {
           }
           if (
             decl.importKind === "type" ||
-            (def.parent as unknown as AnyNode | undefined)?.importKind === "type"
+            (def.parent as unknown as AnyNode | undefined)?.importKind ===
+              "type"
           ) {
             return undefined;
           }
@@ -686,7 +748,11 @@ function analyzer(context: Rule.RuleContext): Analyzer {
         if (info?.isDuration && !info.includesNull && !info.includesUndefined) {
           return "duration";
         }
-        if (info?.isNativeDate && !info.includesNull && !info.includesUndefined) {
+        if (
+          info?.isNativeDate &&
+          !info.includesNull &&
+          !info.includesUndefined
+        ) {
           return "nativeDate";
         }
       }
@@ -782,7 +848,12 @@ function analyzer(context: Rule.RuleContext): Analyzer {
           if (method === "toDate") return "nativeDate";
           if (method && transforms.has(method)) return "date";
           const arg = node.arguments?.[0];
-          if (method && dual.has(method) && arg && arg.type !== "SpreadElement") {
+          if (
+            method &&
+            dual.has(method) &&
+            arg &&
+            arg.type !== "SpreadElement"
+          ) {
             const input = kind(arg);
             // A possibly undefined setter argument can invoke a getter instead.
             if (
@@ -826,7 +897,9 @@ function analyzer(context: Rule.RuleContext): Analyzer {
     if (kind(n) === "date") return true;
     if (hasTypeChecker) {
       const info = getTypeInfo(n);
-      return Boolean(info?.isDayjs && !info.includesNull && !info.includesUndefined);
+      return Boolean(
+        info?.isDayjs && !info.includesNull && !info.includesUndefined,
+      );
     }
     return false;
   }
@@ -837,7 +910,9 @@ function analyzer(context: Rule.RuleContext): Analyzer {
     if (kind(n) === "duration") return true;
     if (hasTypeChecker) {
       const info = getTypeInfo(n);
-      return Boolean(info?.isDuration && !info.includesNull && !info.includesUndefined);
+      return Boolean(
+        info?.isDuration && !info.includesNull && !info.includesUndefined,
+      );
     }
     return false;
   }
@@ -848,7 +923,9 @@ function analyzer(context: Rule.RuleContext): Analyzer {
     if (kind(n) === "nativeDate") return true;
     if (hasTypeChecker) {
       const info = getTypeInfo(n);
-      return Boolean(info?.isNativeDate && !info.includesNull && !info.includesUndefined);
+      return Boolean(
+        info?.isNativeDate && !info.includesNull && !info.includesUndefined,
+      );
     }
     return false;
   }
@@ -937,6 +1014,34 @@ function analyzer(context: Rule.RuleContext): Analyzer {
       : undefined;
   }
 
+  function isDiscarded(node: AnyNode): boolean {
+    const expr = outer(node);
+    const p = expr.parent;
+    if (!p) return false;
+    if (p.type === "ExpressionStatement") return true;
+    if (p.type === "ForStatement" && p.update === expr) return true;
+    if (p.type === "UnaryExpression" && p.operator === "void") return true;
+    if (p.type === "SequenceExpression") {
+      const exprs = p.expressions ?? [];
+      return exprs.length > 1 && exprs[exprs.length - 1] !== expr;
+    }
+    return false;
+  }
+
+  function isNaNNode(node: AnyNode | undefined): boolean {
+    const n = unwrap(node);
+    if (!n) return false;
+    if (n.type === "Identifier" && globalName(n, "NaN")) return true;
+    if (
+      n.type === "MemberExpression" &&
+      globalName(unwrap(n.object), "Number") &&
+      member(n) === "NaN"
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   const api: Analyzer = {
     parseArgs,
     isFormat,
@@ -960,6 +1065,12 @@ function analyzer(context: Rule.RuleContext): Analyzer {
     hasPlugin,
     configuredPlugins,
     filePlugins,
+    hasLocaleInfo,
+    hasLocale,
+    configuredLocales,
+    fileLocales,
+    isDiscarded,
+    isNaNNode,
     mutable: settings.mutable === true,
   };
 
@@ -970,10 +1081,7 @@ function analyzer(context: Rule.RuleContext): Analyzer {
 export default function createRule(
   description: string,
   messages: Record<string, string>,
-  visitors: (
-    context: Rule.RuleContext,
-    api: Analyzer,
-  ) => Rule.RuleListener,
+  visitors: (context: Rule.RuleContext, api: Analyzer) => Rule.RuleListener,
   options: RuleOptions = {},
 ): Rule.RuleModule {
   return {

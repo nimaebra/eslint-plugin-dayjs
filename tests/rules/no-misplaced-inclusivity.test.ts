@@ -8,9 +8,10 @@ runRule(
     "d.isBetween(a,b,unknown); d.isBetween(a,b,'xx');",
   ],
   [
-    ...(["[]", "[)", "(]", "()"] as const).map(
-      (pair): [string, string] => [`d.isBetween(a,b,'${pair}');`, "misplaced"],
-    ),
+    ...(["[]", "[)", "(]", "()"] as const).map((pair): [string, string] => [
+      `d.isBetween(a,b,'${pair}');`,
+      "misplaced",
+    ]),
     ["const pair='[]'; dayjs().isBetween(a,b,pair);", "misplaced"],
   ],
 );

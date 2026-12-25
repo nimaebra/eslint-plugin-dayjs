@@ -28,9 +28,7 @@ export = createRule(
           node: node as never,
           messageId: "identity",
           data: {
-            example: operator.startsWith("!")
-              ? "!a.isSame(b)"
-              : "a.isSame(b)",
+            example: operator.startsWith("!") ? "!a.isSame(b)" : "a.isSame(b)",
           },
         });
       }

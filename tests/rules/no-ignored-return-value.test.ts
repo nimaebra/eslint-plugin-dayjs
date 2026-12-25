@@ -29,7 +29,10 @@ runRule(
     ["d.tz('Europe/London');", "ignored"],
     ["d.clone();", "ignored"],
     ["void d.add(1,'day');", "ignored"],
-    ["for (let cur = dayjs(); cur.isBefore(end); cur.add(1,'day')) {}", "ignored"],
+    [
+      "for (let cur = dayjs(); cur.isBefore(end); cur.add(1,'day')) {}",
+      "ignored",
+    ],
     ["dayjs.duration(1,'day').add(2,'hour');", "ignored"],
     ["(d.add(1,'day'), save());", "ignored"],
   ],

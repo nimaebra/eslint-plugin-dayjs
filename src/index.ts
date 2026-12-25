@@ -13,16 +13,22 @@ import noMisplacedInclusivity from "./rules/no-misplaced-inclusivity";
 import noMisplacedStrictFlag from "./rules/no-misplaced-strict-flag";
 import noNativeDateMethod from "./rules/no-native-date-method";
 import noNullableInput from "./rules/no-nullable-input";
+import noObjectSpread from "./rules/no-object-spread";
 import noOffsetInTzParser from "./rules/no-offset-in-tz-parser";
 import noReversedArguments from "./rules/no-reversed-arguments";
 import noStringStrictFlag from "./rules/no-string-strict-flag";
 import noTruthyDateValidation from "./rules/no-truthy-date-validation";
 import requireCustomParseFormat from "./rules/require-custom-parse-format";
+import requireLocaleImport from "./rules/require-locale-import";
 import requirePluginDependencies from "./rules/require-plugin-dependencies";
+import requireStrictParsing from "./rules/require-strict-parsing";
 import validComponentRange from "./rules/valid-component-range";
+import validDurationInput from "./rules/valid-duration-input";
 import validFormatTokens from "./rules/valid-format-tokens";
 import validIsBetweenInclusivity from "./rules/valid-is-between-inclusivity";
+import validTimezone from "./rules/valid-timezone";
 import validUnit from "./rules/valid-unit";
+import validUtcOffset from "./rules/valid-utc-offset";
 
 const pkg = require("../package.json") as { name: string; version: string };
 
@@ -40,10 +46,15 @@ const rules = {
   "no-truthy-date-validation": noTruthyDateValidation,
   "no-diff-unit-as-input": noDiffUnitAsInput,
   "no-detached-date-mutation": noDetachedDateMutation,
+  "valid-timezone": validTimezone,
+  "valid-utc-offset": validUtcOffset,
+  "valid-duration-input": validDurationInput,
+  "no-object-spread": noObjectSpread,
 
   // Tier 2: TypeChecker-powered rules (recommended-type-checked)
   "no-nullable-input": noNullableInput,
   "require-custom-parse-format": requireCustomParseFormat,
+  "require-locale-import": requireLocaleImport,
 
   // Tier 3: Plain-JS type-guard rules (recommended-js)
   "no-is-valid-arguments": noIsValidArguments,
@@ -55,8 +66,9 @@ const rules = {
   "no-misplaced-strict-flag": noMisplacedStrictFlag,
   "no-string-strict-flag": noStringStrictFlag,
 
-  // Opt-in rule
+  // Opt-in rules
   "no-global-state-mutation": noGlobalStateMutation,
+  "require-strict-parsing": requireStrictParsing,
 } satisfies Record<string, Rule.RuleModule>;
 
 const coreRuleIds = [
@@ -72,12 +84,17 @@ const coreRuleIds = [
   "no-truthy-date-validation",
   "no-diff-unit-as-input",
   "no-detached-date-mutation",
+  "valid-timezone",
+  "valid-utc-offset",
+  "valid-duration-input",
+  "no-object-spread",
 ] as const;
 
 const typeCheckedRuleIds = [
   ...coreRuleIds,
   "no-nullable-input",
   "require-custom-parse-format",
+  "require-locale-import",
 ] as const;
 
 const jsRuleIds = [

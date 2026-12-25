@@ -10,10 +10,10 @@ export = createRule(
     discarded:
       "{{name}}() changes only the temporary Date from toDate(). Keep the copy or use the result of a Day.js setter.",
   },
-  (context, { call, outer, unwrap, member }) => ({
+  (context, { call, isDiscarded, unwrap, member }) => ({
     CallExpression(rawNode) {
       const node = rawNode as unknown as AnyNode;
-      if (outer(node).parent?.type !== "ExpressionStatement") return;
+      if (!isDiscarded(node)) return;
       const callee = unwrap(node.callee);
       const name = member(callee);
       if (typeof name !== "string" || !setter.test(name)) return;
@@ -21,7 +21,11 @@ export = createRule(
       if (copy?.type !== "CallExpression") return;
       const target = call(copy);
       if (target.receiver === "date" && target.name === "toDate") {
-        context.report({ node: node as never, messageId: "discarded", data: { name } });
+        context.report({
+          node: node as never,
+          messageId: "discarded",
+          data: { name },
+        });
       }
     },
   }),

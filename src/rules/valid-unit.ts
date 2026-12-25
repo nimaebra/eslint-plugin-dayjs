@@ -44,7 +44,8 @@ export = createRule(
       // Duration instance methods: as(unit), get(unit), add(n, unit), subtract(n, unit)
       if (receiver === "duration" && durationMethods.has(name)) {
         const index = durationMethods.get(name)!;
-        if (args.slice(0, index).some((a) => a.type === "SpreadElement")) return;
+        if (args.slice(0, index).some((a) => a.type === "SpreadElement"))
+          return;
         const arg = args[index];
         const unit = text(arg);
         if (unit === undefined) return;

@@ -7,12 +7,18 @@ export = createRule(
   {
     lowercaseYear:
       "Token '{{token}}' is not a valid Day.js year token. Use '{{suggestion}}'.",
+    singleUppercaseYear:
+      "Token 'Y' is not a valid Day.js year token. Use '{{suggestion}}'.",
     weekdayAsDate:
       "Token 'dd' formats the weekday name, not day of month. Use 'DD' in date formats.",
     minuteAsMonth:
       "Token 'mm' formats minutes, not months. Use 'MM' in date formats.",
     monthAsMinute:
       "Token 'MM' formats months, not minutes. Use 'mm' in time formats.",
+    uppercaseSeconds:
+      "Token 'SS' is not a valid Day.js seconds token. Use 'ss' for seconds or 'SSS' for milliseconds.",
+    lowercaseMilliseconds:
+      "Token 'sss' formats seconds instead of milliseconds. Use 'SSS' for milliseconds.",
     twelveHourNoMeridiem:
       "Token '{{token}}' uses a 12-hour clock without 'a' or 'A'. Use '{{suggestion}}' for 24-hour time or add 'A'/'a'.",
     unescapedText:
@@ -59,7 +65,10 @@ export = createRule(
         const { receiver, name } = call(node);
         const args = node.arguments ?? [];
 
-        if (receiver === "date" && name === "format") {
+        if (
+          (receiver === "date" || receiver === "duration") &&
+          name === "format"
+        ) {
           if (args.length >= 1 && args[0]?.type !== "SpreadElement") {
             checkFormatNode(args[0]);
           }

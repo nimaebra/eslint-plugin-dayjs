@@ -17,7 +17,11 @@ export = createRule(
       const [, format, third, fourth] = args;
       if (kind(format) === "boolean") {
         context.report({ node: format as never, messageId: "format" });
-      } else if (isFormat(format) && kind(third) === "boolean" && text(fourth)) {
+      } else if (
+        isFormat(format) &&
+        kind(third) === "boolean" &&
+        text(fourth)
+      ) {
         context.report({ node: third as never, messageId: "order" });
       }
     },

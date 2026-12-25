@@ -1,0 +1,7 @@
+lib/
+.test-dist/
+pnpm-lock.yaml
+coverage/
+tests/fixtures/
+*.tgz
+.pnpm-store/

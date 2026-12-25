@@ -4,7 +4,7 @@ import type { AnyNode } from "../types";
 const numericEpochString = /^(?:\d{10}|\d{13})$/;
 
 export = createRule(
-  "Catch ambiguous numeric year, numeric string timestamp, empty string, and literal null inputs to Day.js.",
+  "Catch ambiguous numeric year, numeric string timestamp, empty string, NaN, and literal null inputs to Day.js.",
   {
     yearNumber:
       "Passing year {{value}} as a number is parsed as milliseconds since 1970. Pass '{{value}}' as a string.",
@@ -13,8 +13,9 @@ export = createRule(
     emptyString: "Passing an empty string always produces an Invalid Date.",
     nullInput:
       "Passing null always produces an Invalid Date. Call dayjs() for the current time or guard nullable inputs.",
+    nanInput: "Passing NaN always produces an Invalid Date.",
   },
-  (context, { call, text, numericValue, unwrap }) => ({
+  (context, { call, text, numericValue, unwrap, isNaNNode }) => ({
     CallExpression(rawNode) {
       const node = rawNode as unknown as AnyNode;
       const { receiver, name } = call(node);
@@ -22,12 +23,14 @@ export = createRule(
       if (name !== "dayjs" && name !== "utc" && name !== "tz") return;
       const args = node.arguments ?? [];
       if (args.length === 0 || args[0].type === "SpreadElement") return;
-      if (name === "tz" && args.length > 2) return;
-      // Do not flag dayjs("...", format) for empty strings? Empty string input is always invalid either way.
       const arg = args[0];
       const n = unwrap(arg);
       if (n?.type === "Literal" && n.value === null) {
         context.report({ node: arg as never, messageId: "nullInput" });
+        return;
+      }
+      if (isNaNNode(arg)) {
+        context.report({ node: arg as never, messageId: "nanInput" });
         return;
       }
       const str = text(arg);

@@ -1,6 +1,6 @@
 {
   "name": "eslint-plugin-dayjs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Catch real-world Day.js bugs in TypeScript and JavaScript with type-aware format, unit, timestamp, timezone, and immutability checks.",
   "keywords": [
     "eslint",
@@ -18,16 +18,30 @@
     "lib",
     "docs"
   ],
+  "packageManager": "pnpm@11.29.1",
   "scripts": {
-    "clean": "node -e \"const fs=require('fs'); fs.rmSync('lib',{recursive:true,force:true}); fs.rmSync('.test-dist',{recursive:true,force:true});\"",
+    "clean": "node -e \"const fs=require('node:fs'); fs.rmSync('lib',{recursive:true,force:true}); fs.rmSync('.test-dist',{recursive:true,force:true});\"",
     "build": "tsc -p tsconfig.json",
     "build:tests": "tsc -p tsconfig.test.json",
-    "test": "npm run build && npm run build:tests && node --test .test-dist/*.test.js .test-dist/rules/*.test.js",
-    "lint": "eslint src tests scripts eslint.config.js",
-    "typecheck": "npm run build && tsc --noEmit --strict --module nodenext --target es2022 tests/config.mts",
-    "check:pack": "npm run build && node scripts/check-pack.js",
-    "check": "npm run build && npm run lint && npm run typecheck && npm test && npm run check:pack",
-    "prepublishOnly": "npm run check"
+    "test": "pnpm run build && pnpm run build:tests && node --test .test-dist/*.test.js .test-dist/rules/*.test.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm run build && tsc --noEmit --strict --module nodenext --target es2022 tests/config.mts",
+    "check:pack": "pnpm run build && node scripts/check-pack.js",
+    "check": "pnpm run build && pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm test && pnpm run check:pack",
+    "prepare": "husky",
+    "prepublishOnly": "pnpm run check"
+  },
+  "lint-staged": {
+    "*.{ts,mts,js,mjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
@@ -37,12 +51,21 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.0.0",
     "@eslint/js": "^10.0.1",
     "@typescript-eslint/parser": "^8.76.0",
     "dayjs": "^1.11.23",
     "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-eslint-plugin": "^7.6.0",
+    "eslint-plugin-n": "^18.6.0",
+    "husky": "^9.1.7",
+    "jiti": "^2.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
   },
   "author": "Nima Ebrazeh",
   "homepage": "https://github.com/nimaebra/eslint-plugin-dayjs#readme",

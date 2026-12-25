@@ -23,7 +23,11 @@ export = createRule(
       const arg = args[2];
       const pair = text(arg);
       if (pair !== undefined && brackets.has(pair)) {
-        context.report({ node: arg as never, messageId: "misplaced", data: { pair } });
+        context.report({
+          node: arg as never,
+          messageId: "misplaced",
+          data: { pair },
+        });
       }
     },
   }),

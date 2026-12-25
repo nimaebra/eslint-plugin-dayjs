@@ -1,7 +1,12 @@
 import createRule from "../analyze";
 import type { AnyNode } from "../types";
 
-const durationImmutableMethods = new Set(["add", "subtract", "clone", "locale"]);
+const durationImmutableMethods = new Set([
+  "add",
+  "subtract",
+  "clone",
+  "locale",
+]);
 
 export = createRule(
   "Capture the result of immutable Day.js and Duration transformations.",
@@ -9,7 +14,7 @@ export = createRule(
     ignored:
       "{{name}}() returns a new {{kind}} instance. Store, return or use the result.",
   },
-  (context, { call, kind, outer, mutable }) => {
+  (context, { call, kind, isDiscarded, mutable }) => {
     let isMutable = mutable;
     const discarded: Array<{
       node: AnyNode;
@@ -17,20 +22,6 @@ export = createRule(
       data: { name: string; kind: string };
       isDuration: boolean;
     }> = [];
-
-    function isDiscarded(node: AnyNode): boolean {
-      const expr = outer(node);
-      const p = expr.parent;
-      if (!p) return false;
-      if (p.type === "ExpressionStatement") return true;
-      if (p.type === "ForStatement" && p.update === expr) return true;
-      if (p.type === "UnaryExpression" && p.operator === "void") return true;
-      if (p.type === "SequenceExpression") {
-        const exprs = p.expressions ?? [];
-        return exprs.length > 1 && exprs[exprs.length - 1] !== expr;
-      }
-      return false;
-    }
 
     return {
       CallExpression(rawNode) {

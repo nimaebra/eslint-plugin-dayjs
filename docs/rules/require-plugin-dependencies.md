@@ -2,7 +2,7 @@
 
 Enabled as an error in `recommended`, `recommended-type-checked`, and `recommended-js`. No options or automatic fixes.
 
-The Day.js `timezone` plugin depends on `utc` at runtime. Extending `timezone` without also registering `utc` causes runtime errors or wrong timezone conversions.
+Several Day.js plugins depend on other plugins at runtime and throw `TypeError` or misbehave when their dependency is missing.
 
 ## Incorrect
 
@@ -24,9 +24,13 @@ dayjs.extend(timezone);
 
 ## Detection boundaries
 
-Flags:
+Checks:
 
-- `dayjs.extend(timezone)` when `utc` is not extended in the same file, listed in `settings.dayjs.plugins`, or found in the TypeScript program.
-- `settings.dayjs.plugins` entries that include `"timezone"` without `"utc"` (reported on `dayjs.extend(timezone)` or `dayjs.tz()`).
+- `timezone` requires `utc`.
+- `weekYear` requires `weekOfYear` (otherwise throws `this.week is not a function`).
+- `isoWeeksInYear` requires `isLeapYear` (otherwise throws `this.isLeapYear is not a function`).
+- `duration.humanize()` requires `relativeTime` (otherwise throws `fromNow is not a function`) when plugin info is known or `duration` is extended in the same file.
+
+Dependencies are satisfied when extended in the same file, listed in `settings.dayjs.plugins`, or found in the TypeScript program.
 
 [Day.js reference](https://day.js.org/docs/en/plugin/timezone) · [All rules](../../README.md#rules)

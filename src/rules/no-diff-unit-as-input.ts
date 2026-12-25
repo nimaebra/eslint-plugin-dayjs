@@ -20,7 +20,11 @@ export = createRule(
       const arg = args[0];
       const unit = text(arg);
       if (unit && diffUnits.has(normalize(unit))) {
-        context.report({ node: arg as never, messageId: "missing", data: { unit } });
+        context.report({
+          node: arg as never,
+          messageId: "missing",
+          data: { unit },
+        });
       }
     },
   }),

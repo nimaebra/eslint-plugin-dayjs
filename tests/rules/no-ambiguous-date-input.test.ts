@@ -15,6 +15,7 @@ runRule(
     "dayjs.tz('2025-01-15', 'UTC');",
     "dayjs.tz(0, 'UTC');",
     "dayjs.tz(input, 'YYYY-MM-DD', 'UTC');",
+    "function f(NaN) { return dayjs(NaN); }",
   ],
   [
     ["dayjs(2025);", "yearNumber"],
@@ -24,8 +25,14 @@ runRule(
     ["dayjs('1700000000');", "numericString"],
     ["dayjs('');", "emptyString"],
     ["dayjs.utc('');", "emptyString"],
+    ["dayjs.tz('', 'YYYY-MM-DD', 'UTC');", "emptyString"],
     ["dayjs(null);", "nullInput"],
     ["dayjs.utc(null);", "nullInput"],
     ["dayjs.tz(null, 'UTC');", "nullInput"],
+    ["dayjs.tz(null, 'YYYY-MM-DD', 'UTC');", "nullInput"],
+    ["dayjs(NaN);", "nanInput"],
+    ["dayjs(Number.NaN);", "nanInput"],
+    ["dayjs.utc(NaN);", "nanInput"],
+    ["dayjs.tz(NaN, 'UTC');", "nanInput"],
   ],
 );

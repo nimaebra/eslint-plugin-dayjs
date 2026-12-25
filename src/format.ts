@@ -1,8 +1,11 @@
 export type FormatMessageId =
   | "lowercaseYear"
+  | "singleUppercaseYear"
   | "weekdayAsDate"
   | "minuteAsMonth"
   | "monthAsMinute"
+  | "uppercaseSeconds"
+  | "lowercaseMilliseconds"
   | "twelveHourNoMeridiem"
   | "unescapedText"
   | "missingPluginToken";
@@ -219,7 +222,12 @@ export function analyzeFormatString(
       recognizedTokens.push(w.word);
       if (w.word === "D" || w.word === "DD") hasDayOfMonth = true;
       if (w.word === "h" || w.word === "hh") hasHour12 = true;
-      if (w.word === "H" || w.word === "HH" || w.word === "k" || w.word === "kk")
+      if (
+        w.word === "H" ||
+        w.word === "HH" ||
+        w.word === "k" ||
+        w.word === "kk"
+      )
         hasHour24 = true;
       if (w.word === "a" || w.word === "A") hasMeridiem = true;
     } else {
@@ -235,9 +243,10 @@ export function analyzeFormatString(
     }
   }
 
-  const hasDateContext = /(?:^|[^A-Za-z])(?:YYYY|YY|yyyy|yy|MMMM|MMM|MM|M|DD|D|dd)(?:$|[^A-Za-z])/.test(
-    masked,
-  );
+  const hasDateContext =
+    /(?:^|[^A-Za-z])(?:YYYY|YY|yyyy|yy|MMMM|MMM|MM|M|DD|D|dd)(?:$|[^A-Za-z])/.test(
+      masked,
+    );
   const hasYear = /(?:^|[^A-Za-z])(?:YYYY|YY|yyyy|yy)(?:$|[^A-Za-z])/.test(
     masked,
   );
@@ -260,6 +269,45 @@ export function analyzeFormatString(
       continue;
     }
 
+    // 1b. Standalone uppercase Y in date context (Day.js requires YY or YYYY).
+    if (word === "Y" && hasDateContext) {
+      const dateSep =
+        prevChar === "-" ||
+        prevChar === "/" ||
+        prevChar === "." ||
+        nextChar === "-" ||
+        nextChar === "/" ||
+        nextChar === ".";
+      if (dateSep) {
+        push({
+          messageId: "singleUppercaseYear",
+          token: "Y",
+          suggestion: "YYYY",
+        });
+        continue;
+      }
+    }
+
+    // 1c. Lowercase sss used for milliseconds (Day.js requires uppercase SSS).
+    if (word === "sss") {
+      push({
+        messageId: "lowercaseMilliseconds",
+        token: "sss",
+        suggestion: "SSS",
+      });
+      continue;
+    }
+
+    // 1d. Uppercase SS used in time context for seconds (Day.js requires lowercase ss).
+    if (word === "SS" && hasTimeContext) {
+      push({
+        messageId: "uppercaseSeconds",
+        token: "SS",
+        suggestion: "ss",
+      });
+      continue;
+    }
+
     // 2. Weekday "dd" used as day-of-month "DD" in date context.
     if (word === "dd") {
       const dateSep =
@@ -279,8 +327,7 @@ export function analyzeFormatString(
     if (word === "mm") {
       const before = masked.slice(Math.max(0, start - 6), start);
       const after = masked.slice(end, Math.min(masked.length, end + 6));
-      const inDateSep =
-        /[-/.]$/.test(before) || /^[-/.]/.test(after);
+      const inDateSep = /[-/.]$/.test(before) || /^[-/.]/.test(after);
       const inTimeSep = /:$/.test(before) || /^:/.test(after);
       const nearYearOrDay =
         /(?:YYYY|YY|DD|D)[-/.]$/.test(before) ||
@@ -297,7 +344,11 @@ export function analyzeFormatString(
       const after = masked.slice(end, Math.min(masked.length, end + 4));
       const afterHourColon = /(?:HH|H|hh|h):$/.test(before);
       const beforeSecColon = /^:(?:ss|s)(?:$|[^A-Za-z])/.test(after);
-      if (afterHourColon || beforeSecColon || (hasTimeContext && (before.endsWith(":") || after.startsWith(":")))) {
+      if (
+        afterHourColon ||
+        beforeSecColon ||
+        (hasTimeContext && (before.endsWith(":") || after.startsWith(":")))
+      ) {
         push({ messageId: "monthAsMinute", token: "MM", suggestion: "mm" });
         continue;
       }
